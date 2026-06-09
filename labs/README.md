@@ -2,6 +2,25 @@
 
 Configuration files, VM setups, and practice environment documentation.
 
+## Toolkit Bootstrap
+
+Host is **Ubuntu 24.04, not Kali** — installs route via pipx/go/manual, not Kali apt.
+
+Run the idempotent installer (safe to re-run, prompts sudo at apt + metasploit steps):
+
+```bash
+./labs/setup.sh
+# skip sections:  SKIP_MSF=1 SKIP_DOCKER=1 ./labs/setup.sh
+```
+
+Covers the ROI-ranked stack from `../LEARNING_PATH.md`: hashcat/john/gobuster/nikto/seclists
+(apt), impacket/netexec/bloodhound/certipy/responder (pipx), ffuf/nuclei (go), metasploit,
+BloodHound CE compose, LinPEAS/WinPEAS, wordlist symlinks.
+
+**Status (2026-06-09):** installed → nmap, smbclient, sqlmap, ffuf. Pending → everything
+else above (run `setup.sh`). Manual (not apt): Burp Community / Caido (pick one), wifite
+(needs monitor-mode USB adapter).
+
 ## Recommended Lab Architecture
 
 ```
