@@ -17,6 +17,7 @@ Welcome to your structured ethical hacking learning environment. This vault orga
 
 ## 💼 Business / Operating Kit
 - [[compliance-audit-kit/README|Compliance Audit Kit]]: On-demand security-assessment operating kit — probe → evidence → 4 testimony-grade artifacts (RoE, recon, on-site checklist, court/insurer-grade report). Nearshoring assurance model.
+- [[content-monetization-workplan|Content & Monetization Workplan]]: Scenario-based teaching as the consulting funnel — value ladder, phased workplan, revenue structure.
 
 ## 📝 Reporting
 - [[14-reporting/README|Engagement Reports]]: Documentation of your rooted machines and labs.
