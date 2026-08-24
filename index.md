@@ -15,6 +15,9 @@ Welcome to your structured ethical hacking learning environment. This vault orga
 - [[04-web-application/README|Phase 2: Web Applications]]
 - [[07-active-directory/README|Phase 3/4: Active Directory]]
 
+## 💼 Business / Operating Kit
+- [[compliance-audit-kit/README|Compliance Audit Kit]]: On-demand security-assessment operating kit — probe → evidence → 4 testimony-grade artifacts (RoE, recon, on-site checklist, court/insurer-grade report). Nearshoring assurance model.
+
 ## 📝 Reporting
 - [[14-reporting/README|Engagement Reports]]: Documentation of your rooted machines and labs.
 
