@@ -1,3 +1,6 @@
 logs/
 extensions/
 Untitled.*
+engagements/
+resources/tools/
+.claude/settings.local.json

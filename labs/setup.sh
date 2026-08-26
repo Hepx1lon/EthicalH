@@ -15,6 +15,7 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORDLISTS_DIR="$REPO_ROOT/resources/wordlists"
 POST_EX_DIR="$REPO_ROOT/06-post-exploitation"
+TOOLS_DIR="$REPO_ROOT/resources/tools"
 
 SKIP_APT="${SKIP_APT:-0}"
 SKIP_PIPX="${SKIP_PIPX:-0}"
@@ -22,6 +23,7 @@ SKIP_GO="${SKIP_GO:-0}"
 SKIP_MSF="${SKIP_MSF:-0}"
 SKIP_DOCKER="${SKIP_DOCKER:-0}"
 SKIP_PEAS="${SKIP_PEAS:-0}"
+SKIP_AUDIT="${SKIP_AUDIT:-0}"
 
 # ---- pretty -----------------------------------------------------------------
 c_grn=$'\033[0;32m'; c_yel=$'\033[0;33m'; c_red=$'\033[0;31m'; c_blu=$'\033[0;34m'; c_off=$'\033[0m'
@@ -158,6 +160,53 @@ wordlists() {
   }
 }
 
+# ---- 8. compliance-audit toolchain (no sudo) --------------------------------
+# The sellable product needs a SMALLER, read-only stack than the learning path:
+# assessment-first means no exploitation tooling. These are the tools named in
+# compliance-audit-kit/templates/01-pre-engagement-recon-checklist.md (A2, B4, B5).
+audit_tools() {
+  hdr "8. compliance-audit toolchain  (subfinder, httpx, amass, testssl)"
+  [[ "$SKIP_AUDIT" == "1" ]] && { skip "SKIP_AUDIT=1"; return; }
+
+  if have go; then
+    local gobin; gobin="$(go env GOPATH)/bin"
+    case ":$PATH:" in *":$gobin:"*) :;; *) warn "$gobin not on PATH — add it to ~/.zshrc";; esac
+    # binary : go-install-path
+    local specs=(
+      "subfinder:github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"
+      "httpx:github.com/projectdiscovery/httpx/cmd/httpx@latest"
+      "amass:github.com/owasp-amass/amass/v4/...@master"
+    )
+    for s in "${specs[@]}"; do
+      local bin="${s%%:*}" path="${s#*:}"
+      if have "$bin"; then ok "$bin present"; else
+        info "go install $bin"
+        go install "$path" || warn "$bin install failed (continuing)"
+      fi
+    done
+  else
+    warn "go missing — skipping subfinder/httpx/amass (apt install golang-go to enable)"
+  fi
+
+  # testssl.sh ships as a git checkout, not a package.
+  local tdir="$TOOLS_DIR/testssl.sh"
+  if [[ -x "$tdir/testssl.sh" ]]; then
+    ok "testssl.sh present"
+  else
+    info "cloning testssl.sh"
+    mkdir -p "$TOOLS_DIR"
+    git clone --depth 1 https://github.com/testssl/testssl.sh "$tdir" >/dev/null 2>&1 \
+      && ok "cloned testssl.sh -> $tdir" || warn "testssl.sh clone failed"
+  fi
+  [[ -x "$tdir/testssl.sh" ]] && info "run it as: $tdir/testssl.sh <host>"
+
+  # PDF deliverables need pandoc + a TeX engine; both are apt-only (sudo), so they
+  # are reported here rather than installed in this no-sudo section.
+  have pandoc || warn "pandoc missing — needed for report PDFs: sudo apt install -y pandoc texlive-xetex"
+
+  warn "Recon checklist section B is ACTIVE scanning — only with a signed RoE authorizing it."
+}
+
 # ---- manual reminders -------------------------------------------------------
 manual_notes() {
   hdr "MANUAL — not apt-installable"
@@ -180,13 +229,25 @@ summary() {
     if have "$t"; then printf '  %s%-22s INSTALLED%s\n' "$c_grn" "$t" "$c_off"
     else               printf '  %s%-22s missing%s\n'   "$c_red" "$t" "$c_off"; fi
   done
+
+  hdr "SUMMARY — compliance-audit toolchain (the sellable stack)"
+  local audit=(nmap subfinder httpx amass pandoc)
+  for t in "${audit[@]}"; do
+    if have "$t"; then printf '  %s%-22s INSTALLED%s\n' "$c_grn" "$t" "$c_off"
+    else               printf '  %s%-22s missing%s\n'   "$c_red" "$t" "$c_off"; fi
+  done
+  if [[ -x "$TOOLS_DIR/testssl.sh/testssl.sh" ]]; then
+    printf '  %s%-22s INSTALLED%s\n' "$c_grn" "testssl.sh" "$c_off"
+  else
+    printf '  %s%-22s missing%s\n' "$c_red" "testssl.sh" "$c_off"
+  fi
   printf '\n%sDone. Open a new shell (or: source ~/.zshrc) so pipx/go bins are on PATH.%s\n' "$c_blu" "$c_off"
 }
 
 # ---- run --------------------------------------------------------------------
 main() {
   info "EthicalH toolkit bootstrap — repo: $REPO_ROOT"
-  info "skip flags: APT=$SKIP_APT PIPX=$SKIP_PIPX GO=$SKIP_GO MSF=$SKIP_MSF DOCKER=$SKIP_DOCKER PEAS=$SKIP_PEAS"
+  info "skip flags: APT=$SKIP_APT PIPX=$SKIP_PIPX GO=$SKIP_GO MSF=$SKIP_MSF DOCKER=$SKIP_DOCKER PEAS=$SKIP_PEAS AUDIT=$SKIP_AUDIT"
   apt_base
   pipx_tools
   go_tools
@@ -194,6 +255,7 @@ main() {
   bloodhound_gui
   peas
   wordlists
+  audit_tools
   manual_notes
   summary
 }

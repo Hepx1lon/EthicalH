@@ -130,5 +130,34 @@ Neutralize it structurally:
 | `templates/02-onsite-assessment-checklist.md` | On-site evidence gathering (framework-mapped) | On-site |
 | `templates/03-findings-report-TEMPLATE.md` | Court/insurer-grade deliverable | Delivery |
 
+### Tooling
+
+The templates are the *what*; these make the pipeline actually runnable and keep the evidence
+discipline above from depending on anyone's diligence at 6pm on a client site.
+
+| Script | Does |
+|--------|------|
+| `new-engagement.sh "Client Name" [assessor]` | Scaffolds `engagements/<slug>-<date>/` with the five pipeline stages, copies each template into the stage that owns it, pre-fills client/assessor/date, opens `custody.csv` |
+| `bin/evidence-add.sh <file> <asset> "<desc>"` | Hashes the artifact at collection time, stamps UTC + local, records operator, stores a read-only copy under an `E-NNN` id, appends the custody row |
+| `bin/evidence-verify.sh` | Re-hashes the whole set against `custody.csv`; reports mismatched, missing, and **unlogged** artifacts; exits non-zero if any fail |
+| `bin/report-pdf.sh` | Builds the client PDF (title page, CONFIDENTIAL banner, page N of M) — **runs verification first and refuses to build on a broken chain of custody** |
+
+```bash
+./compliance-audit-kit/new-engagement.sh "Acme Nearshoring SA de CV"
+cd engagements/acme-nearshoring-sa-de-cv-<date>
+# ... signed RoE, then probe ...
+../../compliance-audit-kit/bin/evidence-add.sh nmap.txt 10.0.0.5 "external surface scan"
+../../compliance-audit-kit/bin/report-pdf.sh          # verifies, then builds
+```
+
+Both evidence scripts locate the engagement by walking up from `$PWD`, so inside an engagement
+directory the `-e` flag is optional.
+
+`engagements/` is **gitignored** — client data never enters this repository's history.
+
+Toolchain for the recon and on-site stages installs via `SKIP_APT=1 ./labs/setup.sh` (section 8:
+subfinder, httpx, amass, testssl.sh — read-only assessment tools, no exploitation stack). PDF output
+additionally needs `sudo apt install -y pandoc texlive-xetex`.
+
 ---
 Related: [[adversary-tooling-attack-mapped|Adversary Tooling (skills vault)]] · [[Knowledge-Base-MOC|KB Index]] · [[index|Vault Index]]
